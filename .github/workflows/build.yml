@@ -44,6 +44,7 @@ jobs:
           '
           fi
           sed -i 's|android:banner="@drawable/banner"|android:banner="@drawable/tv_banner"|g' app/src/main/AndroidManifest.xml
+          sed -i 's|android:name=".MainActivity"|android:name=".MainActivity" android:label="@string/app_name"|g' app/src/main/AndroidManifest.xml
           sed -i 's|MythicTurbo/VxMovies|ohmichael/VxMovies|g' app/src/main/java/dev/mythic/vxmovies/MainActivity.kt
 
       - name: Build APK
