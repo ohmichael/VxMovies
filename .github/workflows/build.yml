@@ -26,9 +26,24 @@ jobs:
       - name: Build the skin
         run: python3 skin/build_skin.py
 
-      - name: Patch banner and fork updater
+      - name: Generate VxMovies 320x180 PNG banner and patch fork
         run: |
-          sed -i 's|android:banner="@drawable/banner"|android:banner="@mipmap/ic_launcher"|g' app/src/main/AndroidManifest.xml
+          mkdir -p app/src/main/res/drawable-xhdpi
+          if command -v rsvg-convert >/dev/null 2>&1 && command -v convert >/dev/null 2>&1 && [ -f skin/wordmark.svg ]; then
+            rsvg-convert -w 240 skin/wordmark.svg -o /tmp/logo.png
+            convert -size 320x180 xc:"#0B0B0F" /tmp/logo.png -gravity center -composite app/src/main/res/drawable-xhdpi/tv_banner.png
+          else
+            python3 -c '
+          import zlib, struct
+          w, h = 320, 180
+          raw = b"".join(b"\x00" + (b"\xff\x3d\x2e\xff" * w if y >= h - 12 else b"\x0b\x0b\x0f\xff" * w) for y in range(h))
+          def chunk(t, d):
+              return struct.pack("!I", len(d)) + t + d + struct.pack("!I", zlib.crc32(t + d) & 0xffffffff)
+          png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack("!IIBBBBB", w, h, 8, 6, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b"")
+          open("app/src/main/res/drawable-xhdpi/tv_banner.png", "wb").write(png)
+          '
+          fi
+          sed -i 's|android:banner="@drawable/banner"|android:banner="@drawable/tv_banner"|g' app/src/main/AndroidManifest.xml
           sed -i 's|MythicTurbo/VxMovies|ohmichael/VxMovies|g' app/src/main/java/dev/mythic/vxmovies/MainActivity.kt
 
       - name: Build APK
